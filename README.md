@@ -38,7 +38,7 @@ python server.py
 
 Open **http://localhost:8000**. Pick a sample, choose **Vibe-coded** or **Fixed**, and press **Explain this code** (or Ctrl + Enter). The **Agent trace** panel shows every tool call with its input and output, plus tokens, time and a link to the full trace in LangSmith. **Runs this session** lists every run with its token count, so you can watch tokens grow in Vibe-coded mode.
 
-Readability: use **Text size** (A / A+ / A++) for the back of the room or a projector, and **Dark mode** if the room is dark. Both are remembered in that browser. Fonts are bundled, so the page works without internet.
+Readability: pick a theme in the top bar. **Midnight** suits a dim room, **Light** a bright one, and **High contrast** (black, white and yellow) is easiest to read on a weak projector. **Text size** makes everything bigger for the back of the room. Both settings are remembered in that browser. Fonts are bundled, so the page works without internet.
 
 ## Change the frontend (optional)
 

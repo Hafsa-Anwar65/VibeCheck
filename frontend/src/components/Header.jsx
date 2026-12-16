@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { systemTheme, usePref } from "../prefs.js";
+import { THEMES, usePref } from "../prefs.js";
 
 const SIZES = [
   { value: "normal", label: "Normal" },
@@ -7,14 +7,37 @@ const SIZES = [
   { value: "xlarge", label: "Extra large" },
 ];
 
+const THEME_INFO = {
+  midnight: { label: "Midnight", hint: "Dark, for dim rooms" },
+  light: { label: "Light", hint: "For bright rooms" },
+  contrast: { label: "High contrast", hint: "Best on weak projectors" },
+};
+
 const MODES = [
   { value: "buggy", label: "Vibe-coded" },
   { value: "fixed", label: "Fixed" },
 ];
 
-function DisplayMenu() {
-  const [theme, setTheme] = usePref("vc-theme", "theme", systemTheme());
-  const [size, setSize] = usePref("vc-size", "size", "normal");
+function ThemeSwitch() {
+  const [theme, setTheme] = usePref("vc-theme", "theme", "midnight", THEMES);
+  return (
+    <fieldset className="theme-switch">
+      <legend className="sr-only">Theme</legend>
+      {THEMES.map((t) => (
+        <label key={t} className="theme-option" title={THEME_INFO[t].hint}>
+          <input type="radio" name="theme" value={t} checked={theme === t} onChange={() => setTheme(t)} />
+          <span className="theme-option-text">
+            <span className={`swatch swatch-${t}`} aria-hidden="true" />
+            <span className="theme-name">{THEME_INFO[t].label}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function SizeMenu() {
+  const [size, setSize] = usePref("vc-size", "size", "normal", SIZES.map((s) => s.value));
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const btnRef = useRef(null);
@@ -40,23 +63,13 @@ function DisplayMenu() {
 
   return (
     <div className="menu" ref={wrapRef}>
-      <button
-        ref={btnRef}
-        type="button"
-        className="bar-btn"
-        aria-expanded={open}
-        aria-controls="display-panel"
-        onClick={() => setOpen(!open)}
-      >
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-          <path d="M3 16 7.5 4h1L13 16M4.6 12h7.3M14 16l2.2-6h.6L19 16m-4.2-2h3.4" fill="none"
-            stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        Display
+      <button ref={btnRef} type="button" className="nav-btn" aria-expanded={open}
+        aria-controls="size-panel" onClick={() => setOpen(!open)}>
+        <span aria-hidden="true" className="aa">Aa</span>
+        Text size
       </button>
-
       {open && (
-        <div className="menu-panel" id="display-panel" role="group" aria-label="Display settings">
+        <div className="menu-panel" id="size-panel">
           <fieldset className="menu-group">
             <legend>Text size</legend>
             {SIZES.map((s) => (
@@ -65,17 +78,6 @@ function DisplayMenu() {
                   onChange={() => setSize(s.value)} />
                 <span className={`size-sample size-${s.value}`} aria-hidden="true">Aa</span>
                 {s.label}
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="menu-group">
-            <legend>Theme</legend>
-            {["light", "dark"].map((t) => (
-              <label key={t} className="menu-option">
-                <input type="radio" name="theme" value={t} checked={theme === t}
-                  onChange={() => setTheme(t)} />
-                <span className={`theme-swatch theme-${t}`} aria-hidden="true" />
-                {t === "light" ? "Light" : "Dark"}
               </label>
             ))}
           </fieldset>
@@ -96,26 +98,30 @@ export default function Header({ mode, onModeChange, onClearHistory }) {
   };
 
   return (
-    <header className="appbar">
-      <div className="appbar-inner">
-        <div className="brand">
-          <span className="logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18">
-              <path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" strokeWidth="3.2"
+    <header className="site-header">
+      <div className="banner" role="note">
+        <p>
+          <span className={`banner-dot dot-${mode}`} aria-hidden="true" />
+          {mode === "buggy"
+            ? "You are running the Vibe-coded agent, the original version with its bugs."
+            : "You are running the Fixed agent, the version after the fixes."}
+        </p>
+      </div>
+
+      <div className="nav-wrap">
+        <nav className="nav" aria-label="VibeCheck controls">
+          <a className="wordmark" href="/" aria-label="VibeCheck home">
+            <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
+              <rect x="1" y="1" width="26" height="26" rx="7" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path d="M8 14.5l4 4L20.5 10" fill="none" stroke="currentColor" strokeWidth="2.6"
                 strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-          </span>
-          <div className="brand-text">
-            <h1>VibeCheck</h1>
-            <p>Understand the code AI wrote for you</p>
-          </div>
-        </div>
+            VibeCheck
+          </a>
 
-        <div className="appbar-actions">
-          <fieldset className="mode-switch">
-            <legend className="sr-only">Agent version</legend>
-            <span className="mode-switch-label" aria-hidden="true">Agent</span>
-            <div className="mode-track">
+          <div className="nav-controls">
+            <fieldset className="mode-switch">
+              <legend className="sr-only">Agent version</legend>
               {MODES.map((m) => (
                 <label key={m.value} className={`mode-option mode-${m.value}`}>
                   <input type="radio" name="mode" value={m.value} checked={mode === m.value}
@@ -126,19 +132,16 @@ export default function Header({ mode, onModeChange, onClearHistory }) {
                   </span>
                 </label>
               ))}
-            </div>
-          </fieldset>
+            </fieldset>
 
-          <DisplayMenu />
+            <ThemeSwitch />
+            <SizeMenu />
 
-          <button type="button" className="bar-btn" onClick={clear}>
-            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-              <path d="M4 10a6 6 0 1 0 1.8-4.3M4 3.5v3.2h3.2" fill="none" stroke="currentColor"
-                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {cleared ? "History cleared" : "Clear history"}
-          </button>
-        </div>
+            <button type="button" className="nav-btn" onClick={clear}>
+              {cleared ? "History cleared" : "Clear history"}
+            </button>
+          </div>
+        </nav>
       </div>
     </header>
   );

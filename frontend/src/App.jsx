@@ -5,6 +5,7 @@ import CodePanel from "./components/CodePanel.jsx";
 import Explanation from "./components/Explanation.jsx";
 import Trace from "./components/Trace.jsx";
 import RunHistory from "./components/RunHistory.jsx";
+import Hero from "./components/Hero.jsx";
 import { SAMPLE_LABELS } from "./constants.js";
 
 export default function App() {
@@ -85,6 +86,7 @@ export default function App() {
       <Header mode={mode} onModeChange={setMode} onClearHistory={clearHistory} />
 
       <main id="main">
+        <Hero />
         <div className="work">
           <CodePanel
             ref={editorRef}

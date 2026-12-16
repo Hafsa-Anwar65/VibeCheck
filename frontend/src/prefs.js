@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 
+export const THEMES = ["midnight", "light", "contrast"];
+
 // Reader preferences (theme, text size), saved in this browser only.
-export function usePref(key, attr, fallback) {
+export function usePref(key, attr, fallback, allowed) {
   const [value, setValue] = useState(() => {
     try {
-      return localStorage.getItem(key) || fallback;
+      const saved = localStorage.getItem(key);
+      if (saved && (!allowed || allowed.includes(saved))) return saved;
     } catch {
-      return fallback;
+      /* storage blocked */
     }
+    return fallback;
   });
 
   useEffect(() => {
@@ -20,8 +24,4 @@ export function usePref(key, attr, fallback) {
   }, [key, attr, value]);
 
   return [value, setValue];
-}
-
-export function systemTheme() {
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
