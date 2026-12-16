@@ -103,7 +103,7 @@ def get_agent():
     global _agent
     if _agent is None:
         model = ChatGoogleGenerativeAI(
-            model=os.getenv("VIBECHECK_MODEL", "gemini-2.5-flash"),
+            model=os.getenv("VIBECHECK_MODEL", "gemini-3.5-flash-lite"),
             temperature=0,
         )
         _agent = create_agent(model=model, tools=TOOLS, system_prompt=SYSTEM_PROMPT)
