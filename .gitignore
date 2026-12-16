@@ -1,0 +1,4 @@
+.env
+.vibecheck_history.json
+__pycache__/
+.venv/

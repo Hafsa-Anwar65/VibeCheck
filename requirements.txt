@@ -1,0 +1,6 @@
+langchain>=1.0
+langchain-google-genai>=4.0
+langsmith>=0.4
+python-dotenv
+fastapi
+uvicorn

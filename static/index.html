@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeCheck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #EDF0F5;
+    --panel: #FFFFFF;
+    --ink: #16203A;
+    --muted: #4A5670;
+    --line: #CBD2DE;
+    --code-bg: #F4F6FA;
+    --accent: #2446D8;
+    --accent-ink: #FFFFFF;
+    --buggy: #B4540A;
+    --buggy-bg: #FFF1DF;
+    --fixed: #0B7A6B;
+    --fixed-bg: #E1F5F1;
+    --mode: var(--buggy);
+    --mode-bg: var(--buggy-bg);
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  body.fixed { --mode: var(--fixed); --mode-bg: var(--fixed-bg); }
+
+  * { box-sizing: border-box; }
+  html { font-size: 19px; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: var(--bg); color: var(--ink);
+    font-family: var(--sans); line-height: 1.5;
+    border-top: 8px solid var(--mode);
+    transition: border-color .3s;
+  }
+  button, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+    padding: 1.1rem 2rem; max-width: 1680px; margin: 0 auto;
+  }
+  .brand { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+  .brand h1 {
+    margin: 0; font-size: 2rem; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .brand h1 .check {
+    display: inline-block; width: .9em; height: .9em; margin-right: .3em;
+    border-radius: 50%; background: var(--mode); vertical-align: -0.08em;
+    position: relative; transition: background .3s;
+  }
+  .brand h1 .check::after {
+    content: ""; position: absolute; left: 32%; top: 20%; width: 26%; height: 46%;
+    border: solid #fff; border-width: 0 .12em .12em 0; transform: rotate(45deg);
+  }
+  .brand p { margin: 0; color: var(--muted); font-size: 1.05rem; }
+
+  .controls { display: flex; align-items: center; gap: 1rem; }
+  .mode {
+    display: flex; background: var(--panel); border: 2px solid var(--line);
+    border-radius: 999px; padding: 4px;
+  }
+  .mode button {
+    border: 0; background: none; cursor: pointer; padding: .45rem 1.2rem;
+    border-radius: 999px; font-weight: 600; color: var(--muted);
+  }
+  .mode button[aria-pressed="true"][data-mode="buggy"] { background: var(--buggy); color: #fff; }
+  .mode button[aria-pressed="true"][data-mode="fixed"] { background: var(--fixed); color: #fff; }
+  .link-btn {
+    border: 0; background: none; cursor: pointer; color: var(--muted);
+    text-decoration: underline; text-underline-offset: 3px; font-size: .9rem;
+  }
+
+  /* ---------- layout ---------- */
+  main {
+    max-width: 1680px; margin: 0 auto; padding: 0 2rem 2rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+  }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1rem 1.4rem; border-bottom: 1px solid var(--line);
+  }
+  .panel-head h2 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+
+  /* ---------- code panel ---------- */
+  .samples { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .samples button {
+    border: 1.5px solid var(--line); background: var(--panel); cursor: pointer;
+    padding: .3rem .85rem; border-radius: 8px; font-size: .85rem; font-weight: 500;
+  }
+  .samples button:hover { border-color: var(--accent); color: var(--accent); }
+  textarea {
+    flex: 1; width: 100%; min-height: 400px; resize: none; border: 0;
+    padding: 1.2rem 1.4rem; background: var(--code-bg);
+    font-family: var(--mono); font-size: 0.95rem; line-height: 1.6; tab-size: 4;
+  }
+  textarea:focus-visible { outline-offset: -3px; }
+  .run-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 1rem 1.4rem; border-top: 1px solid var(--line);
+  }
+  .run-bar small { color: var(--muted); font-size: .8rem; }
+  .primary {
+    border: 0; cursor: pointer; background: var(--accent); color: var(--accent-ink);
+    font-weight: 600; font-size: 1.05rem; padding: .75rem 1.6rem; border-radius: 10px;
+  }
+  .primary:disabled { opacity: .55; cursor: progress; }
+
+  /* ---------- explanation panel ---------- */
+  .answer { padding: 1.2rem 1.6rem 1.6rem; overflow-y: auto; max-height: 620px; }
+  .answer h2 { font-size: 1.3rem; margin: 1.2rem 0 .4rem; }
+  .answer h3 { font-size: 1.1rem; margin: 1rem 0 .3rem; }
+  .answer > :first-child { margin-top: 0; }
+  .answer p, .answer li { max-width: 68ch; }
+  .answer code {
+    font-family: var(--mono); font-size: .9em; background: var(--code-bg);
+    padding: .1em .35em; border-radius: 5px;
+  }
+  .answer pre {
+    background: var(--code-bg); border-left: 4px solid var(--accent);
+    padding: .9rem 1.1rem; border-radius: 6px; overflow-x: auto;
+  }
+  .answer pre code { background: none; padding: 0; font-size: .85rem; }
+  .empty { color: var(--muted); font-size: 1.1rem; margin: auto; padding: 3rem 2rem; text-align: center; max-width: 30ch; }
+  .error { color: #A61B1B; background: #FDECEC; padding: 1rem 1.2rem; border-radius: 8px; font-family: var(--mono); font-size: .85rem; }
+  .thinking { display: flex; align-items: center; gap: .8rem; color: var(--muted); font-size: 1.1rem; margin: auto; }
+  .spinner {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 3px solid var(--line); border-top-color: var(--accent);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- trace ---------- */
+  .trace { grid-column: 1 / -1; }
+  .stats { display: flex; gap: 2.2rem; flex-wrap: wrap; align-items: baseline; }
+  .stat { display: flex; align-items: baseline; gap: .45rem; }
+  .stat b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: .85rem; }
+  .mode-tag {
+    font-weight: 600; font-size: .85rem; padding: .25rem .7rem; border-radius: 6px;
+    background: var(--mode-bg); color: var(--mode);
+  }
+  .trace-link { color: var(--accent); font-weight: 600; font-size: .95rem; }
+
+  .steps {
+    display: flex; gap: 0; overflow-x: auto; padding: 1.3rem 1.4rem 1.5rem;
+    counter-reset: step;
+  }
+  .step {
+    flex: 0 0 300px; position: relative; padding-right: 2.2rem;
+  }
+  .step:not(:last-child)::after {
+    content: ""; position: absolute; top: 1.05rem; right: .5rem; width: 1.2rem; height: 2px;
+    background: var(--line);
+  }
+  .step-head { display: flex; align-items: center; gap: .6rem; margin-bottom: .55rem; }
+  .step-num {
+    flex: none; width: 2.1rem; height: 2.1rem; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 700; font-size: .9rem;
+    background: var(--ink); color: #fff;
+  }
+  .step-name { font-family: var(--mono); font-weight: 600; font-size: .9rem; }
+  .io { font-size: .78rem; color: var(--muted); margin: .4rem 0 .15rem; }
+  .io-box {
+    font-family: var(--mono); font-size: .78rem; line-height: 1.45;
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px;
+    padding: .5rem .65rem; white-space: pre-wrap; word-break: break-word;
+    max-height: 7.5em; overflow: hidden; cursor: pointer; position: relative;
+  }
+  .io-box.open { max-height: none; }
+  .io-box:not(.open)::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.6em;
+    background: linear-gradient(transparent, var(--code-bg));
+  }
+  .chips { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .chip {
+    font-family: var(--mono); font-size: .8rem; font-weight: 600;
+    padding: .2rem .55rem; border-radius: 6px; background: #E4E9FB; color: var(--accent);
+  }
+  .trace .empty { padding: 1.6rem; max-width: none; }
+
+  @media (max-width: 1000px) {
+    html { font-size: 16px; }
+    main { grid-template-columns: 1fr; padding: 0 1rem 1rem; }
+    header { flex-direction: column; align-items: flex-start; padding: 1rem; }
+    textarea { min-height: 300px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation-duration: 2s !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1><span class="check" aria-hidden="true"></span>VibeCheck</h1>
+    <p>Understand the code AI wrote for you.</p>
+  </div>
+  <div class="controls">
+    <div class="mode" role="group" aria-label="Agent version">
+      <button data-mode="buggy" aria-pressed="true">Vibe-coded</button>
+      <button data-mode="fixed" aria-pressed="false">Fixed</button>
+    </div>
+    <button class="link-btn" id="reset">Clear history</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel" aria-labelledby="code-title">
+    <div class="panel-head">
+      <h2 id="code-title">Your code</h2>
+      <div class="samples" id="samples"></div>
+    </div>
+    <textarea id="code" spellcheck="false" aria-label="Python code to explain"
+      placeholder="Paste Python code here, or pick a sample."></textarea>
+    <div class="run-bar">
+      <small>Ctrl + Enter to run</small>
+      <button class="primary" id="run">Explain this code</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="answer-title" aria-live="polite">
+    <div class="panel-head"><h2 id="answer-title">Explanation</h2></div>
+    <div class="answer" id="answer">
+      <p class="empty">Pick a sample or paste your code, then press <b>Explain this code</b>.</p>
+    </div>
+  </section>
+
+  <section class="panel trace" aria-labelledby="trace-title">
+    <div class="panel-head">
+      <h2 id="trace-title">Agent trace</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="steps" id="steps">
+      <p class="empty">Each step the agent takes will show up here, with what went in and what came out.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const SAMPLE_LABELS = { weather: "Weather API", async: "Async fetch", decorator: "Timer decorator" };
+let mode = "buggy";
+let currentSource = "pasted";
+
+const $ = (id) => document.getElementById(id);
+const codeEl = $("code"), runBtn = $("run");
+
+/* ---------- mode ---------- */
+document.querySelectorAll(".mode button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    mode = btn.dataset.mode;
+    document.querySelectorAll(".mode button").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b === btn)));
+    document.body.classList.toggle("fixed", mode === "fixed");
+  });
+});
+
+$("reset").addEventListener("click", async () => {
+  await fetch("/api/reset", { method: "POST" });
+  $("reset").textContent = "History cleared";
+  setTimeout(() => ($("reset").textContent = "Clear history"), 1800);
+});
+
+/* ---------- samples ---------- */
+fetch("/api/samples").then((r) => r.json()).then((samples) => {
+  for (const [key, code] of Object.entries(samples)) {
+    const b = document.createElement("button");
+    b.textContent = SAMPLE_LABELS[key] || key;
+    b.addEventListener("click", () => { codeEl.value = code; currentSource = key; codeEl.focus(); codeEl.setSelectionRange(0, 0); codeEl.scrollTop = 0; });
+    $("samples").appendChild(b);
+  }
+});
+codeEl.addEventListener("input", () => (currentSource = "pasted"));
+
+/* Tab inserts spaces, Ctrl/Cmd+Enter runs */
+codeEl.addEventListener("keydown", (e) => {
+  if (e.key === "Tab") {
+    e.preventDefault();
+    const s = codeEl.selectionStart;
+    codeEl.setRangeText("    ", s, codeEl.selectionEnd, "end");
+  }
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) run();
+});
+runBtn.addEventListener("click", run);
+
+/* ---------- run ---------- */
+async function run() {
+  const code = codeEl.value;
+  if (!code.trim()) { codeEl.focus(); return; }
+  runBtn.disabled = true;
+  runBtn.textContent = "Explaining…";
+  $("answer").innerHTML = '<div class="thinking"><div class="spinner"></div>VibeCheck is reading your code…</div>';
+  $("steps").innerHTML = '<p class="empty">Waiting for the agent…</p>';
+  $("stats").innerHTML = "";
+
+  try {
+    const res = await fetch("/api/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, mode, source: currentSource }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "The agent could not finish.");
+    $("answer").innerHTML = renderMarkdown(data.answer);
+    renderStats(data);
+    renderSteps(data.steps);
+  } catch (err) {
+    $("answer").innerHTML = `<div class="error">${escapeHtml(err.message)}</div>`;
+    $("steps").innerHTML = '<p class="empty">No steps recorded for this run.</p>';
+  } finally {
+    runBtn.disabled = false;
+    runBtn.textContent = "Explain this code";
+  }
+}
+
+function renderStats(d) {
+  const label = d.mode === "fixed" ? "Fixed" : "Vibe-coded";
+  $("stats").innerHTML = `
+    <span class="mode-tag">${label}</span>
+    <div class="stat"><b>${d.tokens.toLocaleString()}</b><span>tokens</span></div>
+    <div class="stat"><b>${d.seconds}s</b><span>time</span></div>
+    <div class="stat"><b>${d.messages_sent}</b><span>messages sent</span></div>
+    <div class="stat"><b>${d.steps.length}</b><span>tool calls</span></div>
+    ${d.trace_url ? `<a class="trace-link" href="${escapeHtml(d.trace_url)}" target="_blank" rel="noopener">Open in LangSmith</a>` : ""}`;
+}
+
+function renderSteps(steps) {
+  if (!steps.length) {
+    $("steps").innerHTML = '<p class="empty">The agent answered without calling any tools.</p>';
+    return;
+  }
+  $("steps").innerHTML = steps.map((s, i) => {
+    const input = Object.values(s.input).length === 1 ? Object.values(s.input)[0] : JSON.stringify(s.input, null, 2);
+    const output = formatOutput(s.output);
+    return `
+      <div class="step">
+        <div class="step-head"><span class="step-num">${i + 1}</span><span class="step-name">${escapeHtml(s.tool)}</span></div>
+        <div class="io">Input</div>
+        <div class="io-box" tabindex="0">${escapeHtml(String(input))}</div>
+        <div class="io">Output</div>
+        ${output}
+      </div>`;
+  }).join("");
+  document.querySelectorAll(".io-box").forEach((box) => {
+    const toggle = () => box.classList.toggle("open");
+    box.addEventListener("click", toggle);
+    box.addEventListener("keydown", (e) => { if (e.key === "Enter") toggle(); });
+  });
+}
+
+function formatOutput(out) {
+  let value = out;
+  if (typeof out === "string") {
+    try { value = JSON.parse(out.replace(/'/g, '"')); } catch { /* plain text */ }
+  }
+  if (Array.isArray(value)) {
+    return `<div class="chips">${value.map((v) => `<span class="chip">${escapeHtml(String(v))}</span>`).join("")}</div>`;
+  }
+  return `<div class="io-box" tabindex="0">${escapeHtml(typeof value === "string" ? value : JSON.stringify(value, null, 2))}</div>`;
+}
+
+/* ---------- tiny, safe Markdown renderer ---------- */
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function inline(s) {
+  return s
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>");
+}
+function renderMarkdown(md) {
+  const lines = escapeHtml(md).split("\n");
+  let html = "", list = null, inCode = false, code = [], para = [];
+  const flushPara = () => { if (para.length) { html += `<p>${inline(para.join(" "))}</p>`; para = []; } };
+  const flushList = () => { if (list) { html += `</${list}>`; list = null; } };
+  for (const line of lines) {
+    if (line.trim().startsWith("```")) {
+      if (inCode) { html += `<pre><code>${code.join("\n")}</code></pre>`; code = []; inCode = false; }
+      else { flushPara(); flushList(); inCode = true; }
+      continue;
+    }
+    if (inCode) { code.push(line); continue; }
+    const h = line.match(/^(#{1,4})\s+(.*)/);
+    const ul = line.match(/^\s*[-*]\s+(.*)/);
+    const ol = line.match(/^\s*\d+\.\s+(.*)/);
+    if (h) { flushPara(); flushList(); const lvl = Math.min(h[1].length + 1, 3); html += `<h${lvl}>${inline(h[2])}</h${lvl}>`; }
+    else if (ul || ol) {
+      flushPara();
+      const tag = ul ? "ul" : "ol";
+      if (list !== tag) { flushList(); html += `<${tag}>`; list = tag; }
+      html += `<li>${inline((ul || ol)[1])}</li>`;
+    }
+    else if (!line.trim()) { flushPara(); flushList(); }
+    else { flushList(); para.push(line); }
+  }
+  if (inCode) html += `<pre><code>${code.join("\n")}</code></pre>`;
+  flushPara(); flushList();
+  return html;
+}
+</script>
+</body>
+</html>
